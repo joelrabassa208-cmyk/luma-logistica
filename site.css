@@ -191,6 +191,27 @@ body {
   }
 }
 
+/* Aparición con el scroll */
+.scroll-scrub__copy {
+  will-change: opacity, transform;
+}
+.luma .rv {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.7s ease var(--d, 0s),
+    transform 0.7s ease var(--d, 0s),
+    box-shadow 0.25s,
+    border-color 0.2s;
+}
+.luma .rv.in {
+  opacity: 1;
+  transform: none;
+}
+.luma .luma-cell.rv.in:hover {
+  transform: translateY(-4px);
+}
+
 /* LUMA Logística: capa de marca del sitio (tokens del design brief). */
 .luma {
   --paper: #f4f6fb;

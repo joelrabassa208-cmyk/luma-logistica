@@ -190,11 +190,24 @@
   /* ---- Película con el scroll ---- */
   var sec = $('#viaje'), video = $('.scroll-scrub__video'), chapters = $$('.scroll-scrub__chapter'), routeBtns = $$('.scroll-scrub__route-button');
   var target = 0, cur = 0, dur = 0, lastSet = -1;
+  var copies = chapters.map(function (ch) { return ch.querySelector('.scroll-scrub__copy'); });
   function measure() {
     var r = sec.getBoundingClientRect(), total = r.height - innerHeight;
     target = Math.max(0, Math.min(1, -r.top / (total || 1)));
     sec.style.setProperty('--ss-progress', target.toFixed(4));
     var idx = Math.min(chapters.length - 1, Math.floor(target * chapters.length));
+    if (!reduce) {
+      /* Cada capítulo aparece al entrar y se desvanece al salir, siguiendo el scroll */
+      chapters.forEach(function (ch, i) {
+        var c = ch.getBoundingClientRect(), vh = innerHeight;
+        var fin = i === 0 ? 1 : Math.max(0, Math.min(1, (vh * 0.5 - c.top) / (vh * 0.42)));
+        var fout = Math.max(0, Math.min(1, (c.bottom - vh * 0.72) / (vh * 0.3)));
+        var o = Math.min(fin, fout), copy = copies[i];
+        copy.style.opacity = o.toFixed(3);
+        copy.style.transform = 'translateY(' + ((1 - fin) * 34 - (1 - fout) * 34).toFixed(1) + 'px)';
+        copy.style.pointerEvents = o < 0.4 ? 'none' : '';
+      });
+    }
     routeBtns.forEach(function (b, i) { if (i === idx) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
   }
   routeBtns.forEach(function (b) {
@@ -218,6 +231,20 @@
       }
       requestAnimationFrame(tick);
     })();
+  }
+
+  /* ---- Aparición suave de títulos, tarjetas y paneles al llegar con el scroll ---- */
+  if (!reduce && 'IntersectionObserver' in window) {
+    var sel = '.luma-h2, .luma-eyebrow, .luma-cell, .luma-search, .luma-zones li, .luma-map, .luma-quote fieldset, .luma-summary, .luma-trust__grid > img, .luma-trust p, .luma-trust__box, .luma-footer__brand, .luma-footer__data';
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    $$(sel).forEach(function (el) {
+      if (el.getBoundingClientRect().top < innerHeight * 0.9) return; /* lo que ya está a la vista no se oculta */
+      var sib = el.parentElement ? [].indexOf.call(el.parentElement.children, el) : 0;
+      el.style.setProperty('--d', (Math.min(sib, 5) * 0.08) + 's');
+      el.classList.add('rv'); io.observe(el);
+    });
   }
 
   /* ---- Cotizador ---- */
